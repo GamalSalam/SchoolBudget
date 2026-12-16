@@ -319,7 +319,44 @@
       .topbar, .status-bar, .tabs, .no-print { display: none !important; }
       body, .container, .card { margin: 0; padding: 0; border: none; box-shadow: none; background: #fff; filter: none; }
       .print-sheet { border: none; padding: 0; }
-      th, td { border: 1px solid #000 !important; padding: 4px 5px !important; font-size: 0.75rem !important; background: #fff !important; }
+      th, td { border: 1px solid #000 !important; padding: 3px 2px !important; font-size: 7.5pt !important; background: #fff !important; white-space: normal !important; }
+
+      /* ===== A4 بالعرض في صفحة واحدة ===== */
+      @page { size: A4 landscape; margin: 8mm; }
+      html, body { width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #printSheetArea .table-wrap { overflow: visible !important; }
+      #printSheetArea .print-header-grid { font-size: 10pt; margin-bottom: 4px; }
+      #printSheetArea .print-top-tables { gap: 8px; margin-bottom: 6px; }
+      #printSheetArea .print-sign { margin-top: 14px; font-size: 10pt; }
+
+      /* جدول المعلمين: أعمدة بعرض ثابت بالنسبة المئوية فيتوزع على عرض الصفحة كاملاً */
+      #printSheetArea .table-wrap table { table-layout: fixed; width: 100%; }
+      #printSheetArea .table-wrap tr { break-inside: avoid; page-break-inside: avoid; }
+      #printSheetArea .table-wrap thead { display: table-header-group; }
+      #printSheetArea .table-wrap th { font-size: 7pt !important; line-height: 1.25; }
+      #printSheetArea .table-wrap td { height: 9mm; line-height: 1.25; }
+      #printSheetArea .table-wrap th:nth-child(1)  { width: 3%; }    /* م */
+      #printSheetArea .table-wrap th:nth-child(2)  { width: 12%; } /* الاسم */
+      #printSheetArea .table-wrap th:nth-child(3)  { width: 7%; }    /* وظيفة الكادر */
+      #printSheetArea .table-wrap th:nth-child(4)  { width: 6.5%; }  /* تاريخ التسكين */
+      #printSheetArea .table-wrap th:nth-child(5)  { width: 6%; }    /* الدرجة الحالية */
+      #printSheetArea .table-wrap th:nth-child(6)  { width: 6%; }    /* الدرجة السابقة */
+      #printSheetArea .table-wrap th:nth-child(7)  { width: 6.5%; }  /* تاريخ التعيين */
+      #printSheetArea .table-wrap th:nth-child(8)  { width: 6%; }  /* المؤهل */
+      #printSheetArea .table-wrap th:nth-child(9)  { width: 4%; }    /* التقدير */
+      #printSheetArea .table-wrap th:nth-child(10) { width: 6.5%; }  /* تاريخ الميلاد */
+      #printSheetArea .table-wrap th:nth-child(11) { width: 7%; }  /* تليفون */
+      #printSheetArea .table-wrap th:nth-child(12) { width: 5%; }  /* كود المعلم */
+      #printSheetArea .table-wrap th:nth-child(13) { width: 8%; }    /* الرقم القومي */
+      #printSheetArea .table-wrap th:nth-child(14) { width: 3.5%; }  /* النصاب */
+      #printSheetArea .table-wrap th:nth-child(15) { width: 8.5%; }    /* الحصص */
+      #printSheetArea .table-wrap th:nth-child(16) { width: 4.5%; }    /* التوقيع */
+      /* التواريخ والأرقام لا تنكسر على سطرين */
+      #printSheetArea .table-wrap td:nth-child(4),  #printSheetArea .table-wrap td:nth-child(7),
+      #printSheetArea .table-wrap td:nth-child(10), #printSheetArea .table-wrap td:nth-child(11),
+      #printSheetArea .table-wrap td:nth-child(12), #printSheetArea .table-wrap td:nth-child(13) { white-space: nowrap !important; }
+      /* عناوين الأعمدة الضيقة بشكل طولي */
+      #printSheetArea .vtxt { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
     }
   </style>
 </head>
@@ -507,13 +544,13 @@
                 <th>الدرجة السابقة</th>
                 <th>تاريخ التعيين</th>
                 <th>المؤهل وتاريخه</th>
-                <th>التقدير</th>
+                <th><span class="vtxt">التقدير</span></th>
                 <th>تاريخ الميلاد</th>
                 <th>تليفون</th>
                 <th>كود المعلم</th>
                 <th>الرقم القومي</th>
-                <th>النصاب</th>
-                <th>الحصص</th>
+                <th><span class="vtxt">النصاب</span></th>
+                <th><span class="vtxt">الحصص</span></th>
                 <th>التوقيع</th>
               </tr>
             </thead>
@@ -602,7 +639,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxKL0qRuRJDgU2PgOPLWuZhQICqm2jSHpFoa-ylZo9QEgHfAnsuKszS0XF4LXtEsRY/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxBz6RZa4uQTCQ07ScbjqDL8JV7n8dKXpQB-rQxFpK94ESreHu1uZ4PmuEc4-NGCRQv/exec';
 
     const STORAGE_KEYS = {
       SCHOOLS_LIST: 'sb_schools_list_v1',
@@ -743,6 +780,20 @@
       }
     }
 
+    // يحول أي تاريخ بصيغة 2024-10-21T00:00:00.000Z إلى 21/10/2024 (يوم/شهر/سنة) حتى لو كان داخل نص مثل "ل.أ.ت 2018-06-01T00:00:00.000Z"
+    function fmtDate(v) {
+      if (v === null || v === undefined) return '';
+      return String(v).replace(/(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z/g, (m, y, mo, d, h, mi, se) => {
+        if (h === '00' && mi === '00' && se === '00') return `${+d}/${+mo}/${+y}`;
+        // لو الوقت مش منتصف الليل (إزاحة توقيت)، نحسب اليوم بتوقيت القاهرة
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric' })
+            .formatToParts(new Date(m)).reduce((a, p) => (a[p.type] = p.value, a), {});
+          return `${parts.day}/${parts.month}/${parts.year}`;
+        } catch (e) { return `${+d}/${+mo}/${+y}`; }
+      });
+    }
+
     function applySchoolDataToUI(data) {
       const info = data.info || {};
       $('info_admin').value = info['الإدارة التعليمية'] || '';
@@ -762,13 +813,13 @@
         return {
           name: t['الاسم'] || '',
           cadre,
-          sken: t['تاريخ التسكين'] || '',
+          sken: fmtDate(t['تاريخ التسكين']),
           currDeg: t['الدرجة الحالية'] || '',
           prevDeg: t['الدرجة السابقة'] || '',
-          hire: t['تاريخ التعيين'] || '',
-          qual: t['المؤهل وتاريخه'] || '',
+          hire: fmtDate(t['تاريخ التعيين']),
+          qual: fmtDate(t['المؤهل وتاريخه']),
           grade: t['التقدير'] || '',
-          birth: t['تاريخ الميلاد'] || '',
+          birth: fmtDate(t['تاريخ الميلاد']),
           phone: t['التليفون'] || '',
           code: t['كود المعلم'] || '',
           nid: t['الرقم القومي'] || '',
@@ -1126,13 +1177,13 @@
           <td>${idx + 1}</td>
           <td>${t.name}</td>
           <td>${t.cadre}</td>
-          <td>${t.sken}</td>
+          <td>${fmtDate(t.sken)}</td>
           <td>${t.currDeg}</td>
           <td>${t.prevDeg}</td>
-          <td>${t.hire}</td>
-          <td>${t.qual}</td>
+          <td>${fmtDate(t.hire)}</td>
+          <td>${fmtDate(t.qual)}</td>
           <td>${t.grade}</td>
-          <td>${t.birth}</td>
+          <td>${fmtDate(t.birth)}</td>
           <td>${t.phone}</td>
           <td>${t.code}</td>
           <td>${t.nid}</td>
@@ -1204,13 +1255,13 @@
           <td>${idx + 1}</td>
           <td>${t.name}</td>
           <td>${t.cadre}</td>
-          <td>${t.sken}</td>
+          <td>${fmtDate(t.sken)}</td>
           <td>${t.currDeg}</td>
           <td>${t.prevDeg}</td>
-          <td>${t.hire}</td>
-          <td>${t.qual}</td>
+          <td>${fmtDate(t.hire)}</td>
+          <td>${fmtDate(t.qual)}</td>
           <td>${t.grade}</td>
-          <td>${t.birth}</td>
+          <td>${fmtDate(t.birth)}</td>
           <td>${t.phone}</td>
           <td>${t.code}</td>
           <td>${t.nid}</td>
