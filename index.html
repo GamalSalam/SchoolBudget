@@ -154,6 +154,17 @@
     tbody tr:nth-child(even) { background: var(--row-alt); }
     tr.total-row td { background: var(--total-bg); font-weight: 700; }
 
+    .manual-input {
+      width: 100%;
+      min-width: 68px;
+      text-align: center;
+      padding: 4px 6px;
+      font-size: 0.84rem;
+      border-radius: 5px;
+      border: 1px solid #b8c7c2;
+      background: #fff;
+    }
+
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .kpi { background: var(--primary-soft); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
     .kpi .val { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
@@ -162,6 +173,7 @@
     .print-sheet { background: #ffffff; color: #000000; padding: 12px; border: 1px solid #000000; filter: none; }
     .print-header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; font-size: 0.9rem; font-weight: 700; }
     .print-top-tables { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .print-cadre-table { margin-bottom: 10px; }
     .print-sign { display: flex; justify-content: space-between; margin-top: 24px; padding: 0 20px; font-weight: 700; font-size: 0.95rem; }
 
     .modal-backdrop {
@@ -210,18 +222,19 @@
       .topbar, .status-bar, .tabs, .no-print, .install-banner { display: none !important; }
       body, .container, .card { margin: 0; padding: 0; border: none; box-shadow: none; background: #fff; filter: none; }
       .print-sheet { border: none; padding: 0; }
-      th, td { border: 1px solid #000 !important; padding: 3px 2px !important; font-size: 7.5pt !important; background: #fff !important; white-space: normal !important; }
-      @page { size: A4 landscape; margin: 8mm; }
+      th, td { border: 1px solid #000 !important; padding: 2.5px 2px !important; font-size: 7.2pt !important; background: #fff !important; white-space: normal !important; }
+      @page { size: A4 landscape; margin: 6mm; }
       html, body { width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       #printSheetArea .table-wrap { overflow: visible !important; }
-      #printSheetArea .print-header-grid { font-size: 10pt; margin-bottom: 4px; }
-      #printSheetArea .print-top-tables { gap: 8px; margin-bottom: 6px; }
-      #printSheetArea .print-sign { margin-top: 14px; font-size: 10pt; }
+      #printSheetArea .print-header-grid { font-size: 9.5pt; margin-bottom: 3px; }
+      #printSheetArea .print-top-tables { gap: 6px; margin-bottom: 5px; }
+      #printSheetArea .print-cadre-table { margin-bottom: 5px; }
+      #printSheetArea .print-sign { margin-top: 10px; font-size: 9.5pt; }
       #printSheetArea .table-wrap table { table-layout: fixed; width: 100%; }
       #printSheetArea .table-wrap tr { break-inside: avoid; page-break-inside: avoid; }
       #printSheetArea .table-wrap thead { display: table-header-group; }
-      #printSheetArea .table-wrap th { font-size: 7pt !important; line-height: 1.25; }
-      #printSheetArea .table-wrap td { height: 9mm; line-height: 1.25; }
+      #printSheetArea .table-wrap th { font-size: 6.8pt !important; line-height: 1.2; }
+      #printSheetArea .table-wrap td { height: 7.5mm; line-height: 1.2; }
       #printSheetArea .table-wrap th:nth-child(1)  { width: 3%; }
       #printSheetArea .table-wrap th:nth-child(2)  { width: 12%; }
       #printSheetArea .table-wrap th:nth-child(3)  { width: 7%; }
@@ -334,6 +347,46 @@
       </div>
 
       <div class="card">
+        <h2>فئات كادر المعلمين وبيان هيئة التدريس (إدخال يدوي مؤقت)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th colspan="6">فئات كادر المعلمين</th>
+                <th colspan="4">بيان هيئة التدريس</th>
+              </tr>
+              <tr>
+                <th>م مساعد</th>
+                <th>معلم</th>
+                <th>معلم أول</th>
+                <th>معلم أول أ</th>
+                <th>معلم خبير</th>
+                <th>معلم كبير</th>
+                <th>موجود</th>
+                <th>لازم</th>
+                <th>عجز<br /><span style="font-weight:400; font-size:0.74rem;">مدرس - حصة</span></th>
+                <th>زيادة<br /><span style="font-weight:400; font-size:0.74rem;">مدرس - حصة</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input class="manual-input" type="text" id="man_assistant" placeholder="3" /></td>
+                <td><input class="manual-input" type="text" id="man_teacher" /></td>
+                <td><input class="manual-input" type="text" id="man_first" placeholder="1" /></td>
+                <td><input class="manual-input" type="text" id="man_firstA" /></td>
+                <td><input class="manual-input" type="text" id="man_expert" placeholder="1" /></td>
+                <td><input class="manual-input" type="text" id="man_senior" placeholder="-" /></td>
+                <td><input class="manual-input" type="text" id="man_existing" placeholder="5" /></td>
+                <td><input class="manual-input" type="text" id="man_needed" placeholder="5" /></td>
+                <td><input class="manual-input" type="text" id="man_deficit" placeholder="- / -" /></td>
+                <td><input class="manual-input" type="text" id="man_surplus" placeholder="مثال: 2" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
           <h2 style="margin:0; border:none; padding:0;">هيئة التدريس</h2>
           <button class="btn-primary" id="addTeacherBtn">+ إضافة معلم</button>
@@ -412,6 +465,30 @@
               </tr>
             </thead>
             <tbody id="p_quotasRows"></tbody>
+          </table>
+        </div>
+
+        <div class="print-cadre-table">
+          <table>
+            <thead>
+              <tr>
+                <th colspan="6">فئات كادر المعلمين</th>
+                <th colspan="4">بيان هيئة التدريس</th>
+              </tr>
+              <tr>
+                <th>م مساعد</th>
+                <th>معلم</th>
+                <th>معلم أول</th>
+                <th>معلم أول أ</th>
+                <th>معلم خبير</th>
+                <th>معلم كبير</th>
+                <th>موجود</th>
+                <th>لازم</th>
+                <th>عجز (مدرس-حصة)</th>
+                <th>زيادة (مدرس-حصة)</th>
+              </tr>
+            </thead>
+            <tbody id="p_cadreSummaryRows"></tbody>
           </table>
         </div>
 
@@ -532,6 +609,11 @@
       'إعدادى': { 'معلم مساعد': 21, 'معلم': 21, 'معلم أول': 19, 'معلم أول أ': 18, 'معلم خبير': 17, 'معلم كبير': 15 },
       'ثانوى': { 'معلم مساعد': 18, 'معلم': 18, 'معلم أول': 17, 'معلم أول أ': 16, 'معلم خبير': 16, 'معلم كبير': 14 }
     };
+
+    const MANUAL_IDS = [
+      'man_assistant', 'man_teacher', 'man_first', 'man_firstA', 'man_expert', 'man_senior',
+      'man_existing', 'man_needed', 'man_deficit', 'man_surplus'
+    ];
 
     let schoolsList = [];
     let currentFileId = '';
@@ -662,6 +744,35 @@
       catch { return null; }
     }
 
+    function readManualCadreSummary() {
+      return {
+        assistant: $('man_assistant').value.trim(),
+        teacher: $('man_teacher').value.trim(),
+        first: $('man_first').value.trim(),
+        firstA: $('man_firstA').value.trim(),
+        expert: $('man_expert').value.trim(),
+        senior: $('man_senior').value.trim(),
+        existing: $('man_existing').value.trim(),
+        needed: $('man_needed').value.trim(),
+        deficit: $('man_deficit').value.trim(),
+        surplus: $('man_surplus').value.trim()
+      };
+    }
+
+    function applyManualCadreSummary(summary) {
+      const s = summary || {};
+      $('man_assistant').value = s.assistant || '';
+      $('man_teacher').value = s.teacher || '';
+      $('man_first').value = s.first || '';
+      $('man_firstA').value = s.firstA || '';
+      $('man_expert').value = s.expert || '';
+      $('man_senior').value = s.senior || '';
+      $('man_existing').value = s.existing || '';
+      $('man_needed').value = s.needed || '';
+      $('man_deficit').value = s.deficit || '';
+      $('man_surplus').value = s.surplus || '';
+    }
+
     function renderSchoolSelect(selectedId) {
       const sel = $('schoolSelect');
       sel.innerHTML = '';
@@ -741,6 +852,9 @@
         ? data.grades
         : ['الصف 1', 'الصف 2', 'الصف 3', 'الصف 4', 'الصف 5', 'الصف 6'].map((g) => ({ grade: g, classes: 0, periods: 0 }));
 
+      const existingCached = currentFileId ? getCachedSchoolData(currentFileId) : null;
+      applyManualCadreSummary(data.cadreSummary || (existingCached && existingCached.cadreSummary) || {});
+
       const stage = $('info_stage').value;
       teachersData = (data.teachers || []).map((t) => {
         const cadre = t['وظيفة الكادر'] || 'معلم مساعد';
@@ -788,8 +902,9 @@
         const data = await res.json();
         if (data.error) throw new Error(data.error);
 
-        cacheSchoolData(fileId, data);
-        applySchoolDataToUI(data);
+        const merged = { ...data, cadreSummary: (cached && cached.cadreSummary) || data.cadreSummary || {} };
+        cacheSchoolData(fileId, merged);
+        applySchoolDataToUI(merged);
         setStatus('تم تحميل بيانات المدرسة بنجاح.');
         $('lastSyncText').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
       } catch (err) {
@@ -798,6 +913,7 @@
     }
 
     function buildCurrentPayload(fileId) {
+      const cadreSummary = readManualCadreSummary();
       return {
         action: 'saveSchoolData',
         fileId,
@@ -810,6 +926,7 @@
           'التليفون': $('info_phone').value.trim()
         },
         grades: gradesData,
+        cadreSummary,
         teachers: teachersData.map((t, i) => ({
           'م': i + 1,
           'الاسم': t.name,
@@ -842,6 +959,7 @@
       cacheSchoolData(currentFileId, {
         info: payload.info,
         grades: payload.grades,
+        cadreSummary: payload.cadreSummary,
         teachers: payload.teachers
       });
 
@@ -906,6 +1024,7 @@
               cacheSchoolData(created.id, {
                 info: item.initialPayload.info,
                 grades: item.initialPayload.grades,
+                cadreSummary: item.initialPayload.cadreSummary || {},
                 teachers: item.initialPayload.teachers
               });
             }
@@ -979,7 +1098,7 @@
         'التليفون': phone
       };
 
-      const initialPayload = { action: 'saveSchoolData', info: initialInfo, grades: freshGrades, teachers: [] };
+      const initialPayload = { action: 'saveSchoolData', info: initialInfo, grades: freshGrades, cadreSummary: {}, teachers: [] };
       $('newSchoolModal').classList.remove('open');
 
       const remoteTemplate = schoolsList.find((s) => !s.isLocalOnly);
@@ -987,11 +1106,11 @@
         const tempId = 'local_' + Date.now();
         schoolsList.unshift({ id: tempId, name: schoolName, isLocalOnly: true });
         cacheSchoolList(schoolsList);
-        cacheSchoolData(tempId, { info: initialInfo, grades: freshGrades, teachers: [] });
+        cacheSchoolData(tempId, { info: initialInfo, grades: freshGrades, cadreSummary: {}, teachers: [] });
         enqueueAction({ type: 'createSchool', tempId, templateFileId: remoteTemplate ? remoteTemplate.id : '', schoolName, initialPayload });
         currentFileId = tempId;
         renderSchoolSelect(tempId);
-        applySchoolDataToUI({ info: initialInfo, grades: freshGrades, teachers: [] });
+        applySchoolDataToUI({ info: initialInfo, grades: freshGrades, cadreSummary: {}, teachers: [] });
         setStatus('تم إنشاء المدرسة محلياً؛ وسيتم إنشاء ملفها على Drive عند الاتصال بالإنترنت.');
         return;
       }
@@ -1012,12 +1131,12 @@
           body: JSON.stringify({ ...initialPayload, fileId: created.id })
         });
 
-        cacheSchoolData(created.id, { info: initialInfo, grades: freshGrades, teachers: [] });
+        cacheSchoolData(created.id, { info: initialInfo, grades: freshGrades, cadreSummary: {}, teachers: [] });
         schoolsList.unshift({ id: created.id, name: created.name || schoolName, isLocalOnly: false });
         cacheSchoolList(schoolsList);
         currentFileId = created.id;
         renderSchoolSelect(created.id);
-        applySchoolDataToUI({ info: initialInfo, grades: freshGrades, teachers: [] });
+        applySchoolDataToUI({ info: initialInfo, grades: freshGrades, cadreSummary: {}, teachers: [] });
         setStatus('تم إنشاء المدرسة الجديدة وحفظ بياناتها: ' + schoolName);
       } catch (err) {
         setStatus('تعذر إنشاء المدرسة الجديدة: ' + err.message, true);
@@ -1163,6 +1282,22 @@
           ${roles.map((r) => `<td>${map[r]}</td>`).join('')}
         </tr>
       `).join('');
+
+      const m = readManualCadreSummary();
+      $('p_cadreSummaryRows').innerHTML = `
+        <tr>
+          <td>${m.assistant}</td>
+          <td>${m.teacher}</td>
+          <td>${m.first}</td>
+          <td>${m.firstA}</td>
+          <td>${m.expert}</td>
+          <td>${m.senior}</td>
+          <td>${m.existing}</td>
+          <td>${m.needed}</td>
+          <td>${m.deficit}</td>
+          <td>${m.surplus}</td>
+        </tr>
+      `;
 
       $('p_teachersRows').innerHTML = teachersData.map((t, idx) => `
         <tr>
@@ -1350,6 +1485,9 @@
     $('schoolSelect').addEventListener('change', (e) => loadSchoolData(e.target.value));
     $('info_stage').addEventListener('change', () => renderAll());
     ['info_admin', 'info_supervision', 'info_school', 'info_year', 'info_phone'].forEach((id) => {
+      $(id).addEventListener('input', () => renderPrintView());
+    });
+    MANUAL_IDS.forEach((id) => {
       $(id).addEventListener('input', () => renderPrintView());
     });
 
