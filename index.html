@@ -165,6 +165,11 @@
       background: #fff;
     }
 
+    .manual-input[data-manual="1"] {
+      border-color: #d97706;
+      background: #fffbeb;
+    }
+
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .kpi { background: var(--primary-soft); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
     .kpi .val { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
@@ -223,6 +228,7 @@
       body, .container, .card { margin: 0; padding: 0; border: none; box-shadow: none; background: #fff; filter: none; }
       .print-sheet { border: none; padding: 0; }
       th, td { border: 1px solid #000 !important; padding: 2.5px 2px !important; font-size: 7.2pt !important; background: #fff !important; white-space: normal !important; }
+      tr.total-row td { font-weight: 700 !important; background: #f2f2f2 !important; }
       @page { size: A4 landscape; margin: 6mm; }
       html, body { width: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       #printSheetArea .table-wrap { overflow: visible !important; }
@@ -347,7 +353,10 @@
       </div>
 
       <div class="card">
-        <h2>فئات كادر المعلمين وبيان هيئة التدريس (إدخال يدوي مؤقت)</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0; border:none; padding:0;">فئات كادر المعلمين وبيان هيئة التدريس (تلقائي قابل للتعديل)</h2>
+          <button type="button" class="btn-secondary" id="resetAutoCadreBtn">إعادة حساب تلقائي</button>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -370,20 +379,23 @@
             </thead>
             <tbody>
               <tr>
-                <td><input class="manual-input" type="text" id="man_assistant" placeholder="3" /></td>
-                <td><input class="manual-input" type="text" id="man_teacher" /></td>
-                <td><input class="manual-input" type="text" id="man_first" placeholder="1" /></td>
-                <td><input class="manual-input" type="text" id="man_firstA" /></td>
-                <td><input class="manual-input" type="text" id="man_expert" placeholder="1" /></td>
-                <td><input class="manual-input" type="text" id="man_senior" placeholder="-" /></td>
-                <td><input class="manual-input" type="text" id="man_existing" placeholder="5" /></td>
-                <td><input class="manual-input" type="text" id="man_needed" placeholder="5" /></td>
+                <td><input class="manual-input" type="text" id="man_assistant" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_teacher" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_first" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_firstA" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_expert" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_senior" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_existing" placeholder="0" /></td>
+                <td><input class="manual-input" type="text" id="man_needed" placeholder="تلقائي" /></td>
                 <td><input class="manual-input" type="text" id="man_deficit" placeholder="- / -" /></td>
-                <td><input class="manual-input" type="text" id="man_surplus" placeholder="مثال: 2" /></td>
+                <td><input class="manual-input" type="text" id="man_surplus" placeholder="- / -" /></td>
               </tr>
             </tbody>
           </table>
         </div>
+        <p style="margin:8px 0 0; font-size:0.8rem; color:var(--muted);">
+          يتم حساب أعداد الكادر و«موجود» و«لازم» و«عجز / زيادة» تلقائياً (الحقول المعدلة يدوياً تظهر بلون كهرماني خفيف، ويمكنك الضغط على «إعادة حساب تلقائي» لاسترجاع القيم المحسوبة).
+        </p>
       </div>
 
       <div class="card">
@@ -744,33 +756,102 @@
       catch { return null; }
     }
 
-    function readManualCadreSummary() {
-      return {
-        assistant: $('man_assistant').value.trim(),
-        teacher: $('man_teacher').value.trim(),
-        first: $('man_first').value.trim(),
-        firstA: $('man_firstA').value.trim(),
-        expert: $('man_expert').value.trim(),
-        senior: $('man_senior').value.trim(),
-        existing: $('man_existing').value.trim(),
-        needed: $('man_needed').value.trim(),
-        deficit: $('man_deficit').value.trim(),
-        surplus: $('man_surplus').value.trim()
+    function computeAutoCadreSummary() {
+      const counts = {
+        assistant: 0,
+        teacher: 0,
+        first: 0,
+        firstA: 0,
+        expert: 0,
+        senior: 0
       };
+
+      const roleToKey = {
+        'معلم مساعد': 'assistant',
+        'معلم': 'teacher',
+        'معلم أول': 'first',
+        'معلم أول أ': 'firstA',
+        'معلم خبير': 'expert',
+        'معلم كبير': 'senior'
+      };
+
+      teachersData.forEach((t) => {
+        const key = roleToKey[String(t.cadre || '').trim()];
+        if (key) counts[key] += 1;
+      });
+
+      const existing = teachersData.length;
+      const totalPeriods = gradesData.reduce((acc, g) => acc + Number(g.periods || 0), 0);
+      const sumQuota = teachersData.reduce((acc, t) => acc + Number(t.quota || 0), 0);
+
+      const stage = $('info_stage').value;
+      const avgQuota = existing > 0 ? (sumQuota / existing) : (DEFAULT_QUOTAS[stage]?.['معلم'] || 24);
+      const needed = totalPeriods > 0 ? Math.ceil(totalPeriods / avgQuota) : 0;
+
+      const diffPeriods = sumQuota - totalPeriods;
+      const diffTeachers = existing - needed;
+
+      let deficit = '-';
+      let surplus = '-';
+      if (diffPeriods < 0) {
+        deficit = `${Math.abs(diffTeachers)} - ${Math.abs(diffPeriods)}`;
+      } else if (diffPeriods > 0) {
+        surplus = `${Math.max(0, diffTeachers)} - ${diffPeriods}`;
+      }
+
+      return {
+        assistant: String(counts.assistant),
+        teacher: String(counts.teacher),
+        first: String(counts.first),
+        firstA: String(counts.firstA),
+        expert: String(counts.expert),
+        senior: String(counts.senior),
+        existing: String(existing),
+        needed: String(needed),
+        deficit,
+        surplus
+      };
+    }
+
+    function readManualCadreSummary() {
+      const summary = {};
+      const manualFlags = {};
+      MANUAL_IDS.forEach((id) => {
+        const key = id.replace('man_', '');
+        summary[key] = $(id).value.trim();
+        manualFlags[key] = $(id).dataset.manual === '1';
+      });
+      summary._manualFlags = manualFlags;
+      return summary;
     }
 
     function applyManualCadreSummary(summary) {
       const s = summary || {};
-      $('man_assistant').value = s.assistant || '';
-      $('man_teacher').value = s.teacher || '';
-      $('man_first').value = s.first || '';
-      $('man_firstA').value = s.firstA || '';
-      $('man_expert').value = s.expert || '';
-      $('man_senior').value = s.senior || '';
-      $('man_existing').value = s.existing || '';
-      $('man_needed').value = s.needed || '';
-      $('man_deficit').value = s.deficit || '';
-      $('man_surplus').value = s.surplus || '';
+      const flags = s._manualFlags || {};
+      const auto = computeAutoCadreSummary();
+
+      MANUAL_IDS.forEach((id) => {
+        const key = id.replace('man_', '');
+        const el = $(id);
+        if (flags[key] === true) {
+          el.value = s[key] !== undefined ? s[key] : '';
+          el.dataset.manual = '1';
+        } else {
+          el.value = auto[key] !== undefined ? auto[key] : '';
+          el.dataset.manual = '0';
+        }
+      });
+    }
+
+    function syncAutoCadreFields() {
+      const auto = computeAutoCadreSummary();
+      MANUAL_IDS.forEach((id) => {
+        const key = id.replace('man_', '');
+        const el = $(id);
+        if (el.dataset.manual !== '1') {
+          el.value = auto[key] !== undefined ? auto[key] : '';
+        }
+      });
     }
 
     function renderSchoolSelect(selectedId) {
@@ -852,9 +933,6 @@
         ? data.grades
         : ['الصف 1', 'الصف 2', 'الصف 3', 'الصف 4', 'الصف 5', 'الصف 6'].map((g) => ({ grade: g, classes: 0, periods: 0 }));
 
-      const existingCached = currentFileId ? getCachedSchoolData(currentFileId) : null;
-      applyManualCadreSummary(data.cadreSummary || (existingCached && existingCached.cadreSummary) || {});
-
       const stage = $('info_stage').value;
       teachersData = (data.teachers || []).map((t) => {
         const cadre = t['وظيفة الكادر'] || 'معلم مساعد';
@@ -880,6 +958,8 @@
         };
       });
 
+      const existingCached = currentFileId ? getCachedSchoolData(currentFileId) : null;
+      applyManualCadreSummary(data.cadreSummary || (existingCached && existingCached.cadreSummary) || {});
       renderAll();
     }
 
@@ -902,7 +982,7 @@
         const data = await res.json();
         if (data.error) throw new Error(data.error);
 
-        const merged = { ...data, cadreSummary: (cached && cached.cadreSummary) || data.cadreSummary || {} };
+        const merged = { ...data, cadreSummary: data.cadreSummary || (cached && cached.cadreSummary) || {} };
         cacheSchoolData(fileId, merged);
         applySchoolDataToUI(merged);
         setStatus('تم تحميل بيانات المدرسة بنجاح.');
@@ -1147,6 +1227,7 @@
       renderGrades();
       renderTeachers();
       updateKpis();
+      syncAutoCadreFields();
       renderPrintView();
     }
 
@@ -1180,6 +1261,7 @@
           gradesData[i][f] = Number(e.target.value || 0);
           renderGrades();
           updateKpis();
+          syncAutoCadreFields();
           renderPrintView();
         });
       });
@@ -1299,7 +1381,10 @@
         </tr>
       `;
 
-      $('p_teachersRows').innerHTML = teachersData.map((t, idx) => `
+      const sumQuota = teachersData.reduce((acc, t) => acc + Number(t.quota || 0), 0);
+      const sumAssigned = teachersData.reduce((acc, t) => acc + Number(t.assigned || 0), 0);
+
+      const teacherRowsHtml = teachersData.map((t, idx) => `
         <tr>
           <td>${idx + 1}</td>
           <td>${t.name}</td>
@@ -1319,6 +1404,17 @@
           <td></td>
         </tr>
       `).join('');
+
+      const totalRowHtml = `
+        <tr class="total-row">
+          <td colspan="13">المجموع</td>
+          <td>${sumQuota}</td>
+          <td>${sumAssigned}</td>
+          <td></td>
+        </tr>
+      `;
+
+      $('p_teachersRows').innerHTML = teacherRowsHtml + totalRowHtml;
     }
 
     function syncModalPdfUI() {
@@ -1475,6 +1571,19 @@
       renderAll();
     });
 
+    $('resetAutoCadreBtn').addEventListener('click', () => {
+      MANUAL_IDS.forEach((id) => { $(id).dataset.manual = '0'; });
+      syncAutoCadreFields();
+      renderPrintView();
+    });
+
+    MANUAL_IDS.forEach((id) => {
+      $(id).addEventListener('input', () => {
+        $(id).dataset.manual = '1';
+        renderPrintView();
+      });
+    });
+
     $('saveAllBtn').addEventListener('click', saveCurrentSchool);
     $('syncQueueBtn').addEventListener('click', processSyncQueue);
     window.addEventListener('online', () => {
@@ -1485,9 +1594,6 @@
     $('schoolSelect').addEventListener('change', (e) => loadSchoolData(e.target.value));
     $('info_stage').addEventListener('change', () => renderAll());
     ['info_admin', 'info_supervision', 'info_school', 'info_year', 'info_phone'].forEach((id) => {
-      $(id).addEventListener('input', () => renderPrintView());
-    });
-    MANUAL_IDS.forEach((id) => {
       $(id).addEventListener('input', () => renderPrintView());
     });
 
