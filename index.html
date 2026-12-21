@@ -88,6 +88,7 @@
     .btn-sync { background: #8c5319; color: #fff; }
     .btn-secondary { background: #dce4e1; color: var(--text); }
     .btn-danger { background: var(--danger); color: #fff; padding: 4px 8px; font-size: 0.8rem; }
+    .btn-danger-header { background: var(--danger); color: #fff; border: 1px solid #a83226; }
     .btn-edit { background: #26648e; color: #fff; padding: 4px 8px; font-size: 0.8rem; }
 
     .pdf-link {
@@ -280,6 +281,7 @@
         <option value="">جاري تحميل المدارس...</option>
       </select>
       <button class="btn-outline" id="newSchoolBtn">+ إنشاء مدرسة جديدة</button>
+      <button class="btn-danger-header" id="deleteSchoolBtn" title="حذف المدرسة الحالية من Google Drive">🗑 حذف المدرسة</button>
       <button class="btn-success" id="saveAllBtn">حفظ التعديلات</button>
       <button class="btn-sync" id="syncQueueBtn" style="display:none;">مزامنة الآن (<span id="pendingCount">0</span>)</button>
       <button class="btn-primary" id="printBtn">طباعة الشيت</button>
@@ -609,6 +611,7 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbxBz6RZa4uQTCQ07ScbjqDL8JV7n8dKXpQB-rQxFpK94ESreHu1uZ4PmuEc4-NGCRQv/exec';
+    const MAX_PDF_BYTES = 10 * 1024 * 1024; // مطابق لحد الخادم في Code.gs (10 ميجابايت)
 
     const STORAGE_KEYS = {
       SCHOOLS_LIST: 'sb_schools_list_v1',
@@ -857,6 +860,7 @@
     function renderSchoolSelect(selectedId) {
       const sel = $('schoolSelect');
       sel.innerHTML = '';
+      $('deleteSchoolBtn').disabled = !schoolsList.length;
       if (!schoolsList.length) {
         sel.innerHTML = '<option value="">لا توجد مدارس بعد</option>';
         return;
@@ -1138,6 +1142,74 @@
         setStatus(`تمت مزامنة جزء من العمليات وتبقى ${remaining.length} بانتظار المحاولة.`, true);
       }
     }
+
+    // ---------------------------------------------------------------
+    // حذف المدرسة الحالية
+    // ---------------------------------------------------------------
+    async function deleteCurrentSchool() {
+      if (!currentFileId) return;
+      const id = currentFileId;
+      const schoolObj = schoolsList.find((s) => s.id === id);
+      const name = (schoolObj && schoolObj.name) || $('info_school').value.trim() || 'المدرسة الحالية';
+      const isLocal = !!(schoolObj && schoolObj.isLocalOnly);
+
+      const msg = isLocal
+        ? `هل تريد حذف "${name}" من الجهاز؟\n\nهذه المدرسة لم تُنشأ على Google Drive بعد وسيتم حذفها نهائياً من التخزين المحلي.`
+        : `هل تريد حذف "${name}"؟\n\n• سيتم نقل ملف المدرسة ومجلد ملفات PDF إلى سلة محذوفات Google Drive\n• يمكن التراجع من سلة Google Drive خلال 30 يوماً`;
+      if (!confirm(msg)) return;
+
+      if (!isLocal && !navigator.onLine) {
+        alert('الحذف من Google Drive يتطلب اتصالاً بالإنترنت');
+        return;
+      }
+
+      const btn = $('deleteSchoolBtn');
+      btn.disabled = true;
+      setStatus(isLocal ? 'جاري حذف المدرسة المحلية...' : 'جاري حذف المدرسة من Google Drive...');
+
+      try {
+        if (!isLocal) {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'deleteSchool', fileId: id })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+        }
+
+        // إزالة المدرسة من القائمة والتخزين المحلي
+        cacheSchoolList(schoolsList.filter((s) => s.id !== id));
+        try { localStorage.removeItem(STORAGE_KEYS.SCHOOL_DATA_PREFIX + id); } catch (e) {}
+
+        // إزالة أي عمليات معلقة مرتبطة بهذه المدرسة من طابور المزامنة
+        setQueue(getQueue().filter((x) =>
+          x.type === 'createSchool' ? x.tempId !== id : x.fileId !== id
+        ));
+
+        const nextId = schoolsList.length ? schoolsList[0].id : '';
+        currentFileId = nextId;
+        renderSchoolSelect(currentFileId);
+
+        if (nextId) {
+          const cachedNext = getCachedSchoolData(nextId);
+          if (cachedNext) applySchoolDataToUI(cachedNext);
+          await loadSchoolData(nextId);
+        } else {
+          applySchoolDataToUI({ info: {}, grades: [], cadreSummary: {}, teachers: [] });
+        }
+
+        setStatus(`تم حذف "${name}" بنجاح.`);
+      } catch (err) {
+        setStatus('تعذر حذف المدرسة: ' + err.message, true);
+        alert('تعذر حذف المدرسة: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        updateQueueUI();
+      }
+    }
+
+    $('deleteSchoolBtn').addEventListener('click', deleteCurrentSchool);
 
     $('newSchoolBtn').addEventListener('click', () => {
       $('ns_name').value = '';
@@ -1482,6 +1554,19 @@
     $('m_uploadPdfBtn').addEventListener('click', async () => {
       const file = $('m_pdfFile').files && $('m_pdfFile').files[0];
       if (!file) { alert('اختر ملف PDF أولاً'); return; }
+
+      // فحص الحجم والنوع محلياً قبل إرسال أي شيء للخادم
+      $('m_pdfStatus').style.color = '';
+      if (file.size > MAX_PDF_BYTES) {
+        $('m_pdfStatus').textContent = `حجم الملف (${(file.size / 1048576).toFixed(1)} MB) يتجاوز الحد الأقصى 10 MB.`;
+        $('m_pdfStatus').style.color = 'var(--danger)';
+        return;
+      }
+      if (file.type && file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+        $('m_pdfStatus').textContent = 'الملف المحدد ليس ملف PDF — اختر ملفاً بامتداد .pdf';
+        $('m_pdfStatus').style.color = 'var(--danger)';
+        return;
+      }
       if (!navigator.onLine) { alert('رفع ملف PDF يتطلب اتصالاً بالإنترنت'); return; }
 
       const schoolObj = schoolsList.find((s) => s.id === currentFileId);
@@ -1529,6 +1614,25 @@
       $('m_pdfFile').value = '';
       syncModalPdfUI();
       $('m_pdfStatus').textContent = 'سيتم إزالة الرابط عند الضغط على تأكيد ثم حفظ التعديلات.';
+      $('m_pdfStatus').style.color = '';
+    });
+
+    // إظهار حجم الملف المحدد فوراً (ونبّه إذا تجاوز 10 MB)
+    $('m_pdfFile').addEventListener('change', () => {
+      const f = $('m_pdfFile').files && $('m_pdfFile').files[0];
+      if (!f) {
+        $('m_pdfStatus').textContent = '';
+        $('m_pdfStatus').style.color = '';
+        return;
+      }
+      const mb = (f.size / 1048576).toFixed(2);
+      if (f.size > MAX_PDF_BYTES) {
+        $('m_pdfStatus').textContent = `⚠ حجم الملف ${mb} MB — يتجاوز الحد الأقصى 10 MB، لن يُقبل الرفع.`;
+        $('m_pdfStatus').style.color = 'var(--danger)';
+      } else {
+        $('m_pdfStatus').textContent = `الملف: ${f.name} (${mb} MB) — جاهز للرفع.`;
+        $('m_pdfStatus').style.color = '';
+      }
     });
 
     $('addTeacherBtn').addEventListener('click', () => openTeacherModal(-1));
